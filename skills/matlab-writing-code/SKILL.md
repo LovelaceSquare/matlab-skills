@@ -130,8 +130,10 @@ help fitModel                                        % does the header read well
   case, one input that has to be refused. `runtests('tests')` does not
   put the code's folder on the path: `addpath` it for the run, or every
   test fails with `Undefined function`.
-- In `assert(cond, msg)` a message containing `:` is taken for an
-  identifier and raises its own confusing error. Write
+- In `assert(cond, msg)` a message that looks like an identifier (a
+  colon and no spaces, such as `'bad:value'`) is taken for one, and the
+  failure raises `MATLAB:error:missingMessageArgument` instead of your
+  text; `'Value: 3 is too big'` works (R2024a). Write
   `assert(cond, 'pkg:what', 'text %s', value)`.
 - Releases: say the oldest release the code needs when it uses recent
   functions (`arguments` R2019b, `exportgraphics` R2020a, `fontname`

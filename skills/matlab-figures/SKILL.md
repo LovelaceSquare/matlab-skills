@@ -55,8 +55,9 @@ exportgraphics(f, 'fig2.pdf', 'ContentType', 'vector');
 exportgraphics(f, 'fig2.tif', 'Resolution', 600);
 ```
 
-`exportgraphics` crops to the content. An 8.5 x 6.5 cm figure came out
-as 7.44 x 6.12 cm: the file is narrower than the size you set, by an
+`exportgraphics` crops to the content. The 8.5 x 6.5 cm figure above
+came out as 8.15 x 6.21 cm in PDF and 8.17 x 6.20 cm in TIFF (R2024a);
+another with wider margins lost more than 1 cm. The file is smaller than the size you set, by an
 amount that depends on labels and margins. When the journal fixes the
 width, either measure the file and adjust the figure, or use `print`,
 which keeps the page you define:
@@ -68,9 +69,9 @@ print(f, '-dpdf', '-vector', 'fig2.pdf');    % exact page, fonts not embedded (b
 ```
 
 - **For PDF, `print` does not embed the fonts.** Its PDF had the exact
-  page (8.50 x 6.00 cm) but `pdffonts` showed Helvetica, not embedded,
-  in place of Arial; journals reject that. `exportgraphics` embeds the
-  font (ArialMT) and crops the page (7.97 x 5.57 cm for 8.5 x 6). So for
+  page (8.50 x 6.49 cm, 241 x 184 pt) but `pdffonts` showed Helvetica,
+  not embedded, in place of Arial; journals reject that. `exportgraphics`
+  embeds the font (ArialMT) and crops the page (8.15 x 6.21 cm). So for
   a vector PDF use `exportgraphics`, measure the page and enlarge the
   figure by the difference; keep `print` for TIFF and PNG of exact size.
 - Vector (PDF, EPS) for lines and text; raster (TIFF, PNG) at the
