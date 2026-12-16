@@ -241,16 +241,44 @@ names = {'Name','Tag','Title','Text','String','Value','Items','ItemsData', ...
     'Enable','Visible','Position','Style','Min','Max','Limits','Color', ...
     'BackgroundColor','ForegroundColor','FontColor','FontSize','FontWeight', ...
     'LineWidth','LineStyle','Marker','DisplayName','XLim','YLim','ZLim', ...
-    'XData','YData','ZData','Label','Checked','Editable','Tooltip'};
+    'XData','YData','ZData','Label','Checked','Editable','Tooltip', ...
+    'HTMLSource','Data','Placeholder','ColumnName','RowName'};
 end
 
 function names = callbacks(obj)
 names = {};
-for callbackField = {'ButtonPushedFcn','ValueChangedFcn','Callback','MenuSelectedFcn','ClickedCallback'}
+for callbackField = {'ButtonPushedFcn','ValueChangedFcn','ValueChangingFcn', ...
+        'DataChangedFcn','HTMLEventReceivedFcn','SelectionChangedFcn', ...
+        'Callback','MenuSelectedFcn','ClickedCallback', ...
+        'CellEditCallback','CellSelectionCallback', ...
+        'NodeExpandedFcn','NodeCollapsedFcn'}
     if ~isprop(obj,callbackField{1}), continue; end
     cb = obj.(callbackField{1});
     if iscell(cb) && ~isempty(cb), cb = cb{1}; end
     if isa(cb,'function_handle'), names{end+1} = callbackField{1}; end %#ok<AGROW>
+end
+end
+
+function info = callbackSources(obj,names)
+info = struct();
+for i = 1:numel(names)
+    name = names{i};
+    try
+        cb = obj.(name);
+        if iscell(cb) && ~isempty(cb), cb = cb{1}; end
+        if ~isa(cb,'function_handle'), continue; end
+        meta = functions(cb);
+        entry = struct();
+        if isfield(meta,'function') && ischar(meta.function) && ~isempty(meta.function)
+            entry.function = brief(meta.function,160);
+        end
+        if isfield(meta,'file') && ischar(meta.file) && ~isempty(meta.file)
+            entry.file = meta.file;
+        end
+        info.(name) = entry;
+    catch
+        % Ignore callbacks whose metadata cannot be inspected.
+    end
 end
 end
 
@@ -275,6 +303,23 @@ if strcmp(name,'ValueChangedFcn')
     evt = matlab.ui.eventdata.ValueChangedData(obj.Value,previous); %#ok<NASGU> evalc
 elseif strcmp(name,'ButtonPushedFcn')
     evt = matlab.ui.eventdata.ButtonPushedData(); %#ok<NASGU> evalc
+elseif strcmp(name,'DataChangedFcn')
+    previous = obj.Data;
+    if isfield(req,'data')
+        obj.Data = req.data;
+    end
+    if isfield(req,'previousData'), previous = req.previousData; end
+    evt = struct('Source',obj,'EventName','DataChanged', ...
+        'Data',obj.Data,'PreviousData',previous); %#ok<NASGU> evalc
+elseif strcmp(name,'HTMLEventReceivedFcn')
+    eventName = '';
+    if isfield(req,'eventName'), eventName = char(string(req.eventName)); end
+    eventData = struct();
+    if isfield(req,'eventData'), eventData = req.eventData; end
+    evt = struct('Source',obj,'EventName','HTMLEventReceived', ...
+        'HTMLEventName',eventName,'HTMLEventData',eventData); %#ok<NASGU> evalc
+elseif strcmp(name,'SelectionChangedFcn')
+    evt = struct('Source',obj,'EventName','SelectionChanged'); %#ok<NASGU> evalc
 end
 result.output = evalc('feval(cb{1},obj,evt,cb{2:end});');
 result.id = req.id;
@@ -330,7 +375,16 @@ while start <= numel(queue) && numel(objects)<500
         try
             value = obj.(name);
             if isa(value,'matlab.lang.OnOffSwitchState'), value = char(value); end
-            if numel(value)<=256 && (ischar(value) || islogical(value) || ...
+            if ischar(value) && numel(value)<=512
+                props.(name) = value;
+            elseif strcmp(name,'Data') && isstruct(value)
+                encoded = jsonencode(value);
+                if numel(encoded)<=1024
+                    props.(name) = value;
+                else
+                    props.(name) = ['<struct: ' brief(strjoin(fieldnames(value),', '),220) '>'];
+                end
+            elseif numel(value)<=256 && (islogical(value) || ...
                     (isnumeric(value) && isreal(value) && ~issparse(value)) || ...
                     ((isstring(value) || iscellstr(value)) && sum(strlength(string(value)),'all')<=1024))
                 props.(name) = value;
@@ -339,14 +393,20 @@ while start <= numel(queue) && numel(objects)<500
             % Some graphics properties are unavailable until rendering.
         end
     end
+    cbNames = callbacks(obj);
     objects{end+1} = struct('id',id,'parent',parent,'type',obj.Type, ...
-        'class',class(obj),'properties',props,'callbacks',{callbacks(obj)}); %#ok<AGROW>
-    if isprop(obj,'Children')
+        'class',class(obj),'properties',props,'callbacks',{cbNames}, ...
+        'callbackSources',callbackSources(obj,cbNames)); %#ok<AGROW>
+    if ismember(obj.Type,{'figure','uipanel','uitabgroup','uitab','uigridlayout','uibuttongroup'})
+        children = allchild(obj);
+    elseif isprop(obj,'Children')
         children = obj.Children;
-        for i = 1:min(numel(children),501-numel(queue))
-            queue{end+1} = children(i); %#ok<AGROW>
-            parents{end+1} = id; %#ok<AGROW>
-        end
+    else
+        children = [];
+    end
+    for i = 1:min(numel(children),501-numel(queue))
+        queue{end+1} = children(i); %#ok<AGROW>
+        parents{end+1} = id; %#ok<AGROW>
     end
 end
 % Callbacks may have paused or disconnected while reading the figures.
