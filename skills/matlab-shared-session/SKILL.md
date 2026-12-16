@@ -94,4 +94,6 @@ What you read, what you ran, the variables and files you created (with
 their names), and confirmation that nothing of theirs was changed, or
 exactly what was and at whose request.
 
-Without a shared session, use the matlab-run skill and files.
+Without a shared session, use the matlab-run skill and files. For a live
+control panel with pause/disconnect, editing open scripts, or inspecting and
+driving live figures and App Designer controls, use the matlab-controller skill.
