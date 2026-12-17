@@ -10,9 +10,9 @@ With them, the assistant:
 - uses code written by other people safely;
 - writes tidy, well-explained functions;
 - builds small apps with buttons and windows;
-- controls your open MATLAB desktop (live figures, App Designer controls and open editor files) through a panel you can pause or disconnect.
+- controls your open MATLAB desktop (live figures, App Designer controls and open editor files) through a panel you can pause or disconnect, showing you where it clicks and types.
 
-The guides are about using MATLAB well. They do not teach any scientific method. They were checked in MATLAB R2024a on Windows, and each guide says what could not be checked.
+The guides are about using MATLAB well. They do not teach any scientific method. They were checked in MATLAB R2024a on Windows (`matlab-controller` also in R2025b), and each guide says what could not be checked.
 
 Part of [Lovelace's Square](https://lovelacesquare.org), the open home for chemometrics code, data and teaching material.
 
@@ -39,6 +39,12 @@ Each folder inside `skills/` is one guide. Its main file is `SKILL.md`, and some
 - If it does not, give it the `SKILL.md` file of the guide you need.
 
 They work with any AI assistant that can read files and run commands on your computer.
+
+## MATLAB and MathWorks
+
+This is an independent project. It is not affiliated with, endorsed or sponsored by The MathWorks, Inc. MATLAB is a registered trademark of The MathWorks, Inc. No MathWorks code is included.
+
+You need your own licensed copy of MATLAB, and you are responsible for following its licence. `matlab-controller` works only on your own computer, for you: do not use it to give other people access to your MATLAB.
 
 ## Licence
 
